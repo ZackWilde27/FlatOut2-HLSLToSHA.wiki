@@ -3,7 +3,7 @@ Replace ```PixelShader = <pSdr>``` with ```PixelShader = compile ps_1_1 ShaderNa
 ```hlsl
 // Thanks to shader playground, I've almost completely figured out the vertex shader side of things
 float4x4 worldToScreen : WORLDVIEWPROJ;
-float3x3 localToWorld : LOCALWORLD;
+float3x3 localToWorld : WORLD;
 
 struct VSInput
 {
