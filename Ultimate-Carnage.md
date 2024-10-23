@@ -26,7 +26,7 @@ For the most compatibility use the version included in the [June 2010 Direct X S
 
 # Writing
 
-In FlatOut 2, There was only 1 technique ```T0``` for everything. Meanwhile in UC, every single shader can have their own set of techniques for all kinds of purposes.
+In FlatOut 2, There was only 1 technique ```T0``` for everything. Meanwhile in UC, every single shader has its own set of techniques for all kinds of purposes.
 
 The basic structure of a technique goes like this
 ```hlsl
