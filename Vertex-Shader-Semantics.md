@@ -6,7 +6,7 @@ The type is optional, and the semantics are case-insensitive
 
 The semantics are:
 
-- Position
+- POSITION
 
     Can be called POSITION, VPOS, or SV_Position<br>
     The type is float3 by default<br>
@@ -32,6 +32,6 @@ The semantics are:
 
 - TEXCOORD
 
-    This one can have an index at the end like TEXCOORD0 or TEXCOORD1
+    This one can have an index at the end like TEXCOORD0 or TEXCOORD1<br>
     The type is float2 by default<br>
     The parameter holds the UV coordinates of the given vertex.
