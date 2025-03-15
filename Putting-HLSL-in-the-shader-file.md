@@ -1,11 +1,26 @@
-Replace ```PixelShader = <pSdr>``` with ```PixelShader = compile ps_1_1 ShaderName()``` to use the game's compiler
+Replace ```PixelShader = <pSdr>``` with ```PixelShader = compile ps_3_0 ShaderName()``` to use the game's compiler
+
+The game supports shader models 1_1 to 3_0, You should use 3.0 for the most features
 
 ```hlsl
-// Thanks to shader playground, and working on figuring out the UC shaders, I know what to do here now (in theory)
+Texture Tex0;
+Texture Tex1;
+Texture Tex2;
+Texture Tex3;
+
+const string inputStreamFormat = "PosNormColorTex1";
 
 float4x4 localToScreen : register(c0);
 float4x4 localToWorld : register(c4);
+
+#define LocalToScreen(x) mul(x, localToScreen)
+#define LocalToWorld(x) mul(x, localToWorld)
+#define RotateToWorld(x) mul(x, (float3x3)localToWorld)
+
 float4 CAMERA : register(c8);
+float4 PLANEX : register(c17);
+float4 PLANEY : register(c18);
+float4 PLANEZ : register(c19);
 
 struct VSInput
 {
@@ -17,32 +32,27 @@ struct VSInput
 
 struct PSInput
 {
-    float4 pos : POSITION; // Has to be here but I'm not sure if it can be given to the pixel shader
+    float4 pos : POSITION;
     float2 uv : TEXCOORD0;
     float4 AMBIENT : COLOR0;
     float4 EXTRA : COLOR1;
 };
 
+#define FRESNEL AMBIENT.a
+#define BLEND EXTRA.a
+
 PSInput MyVertexShader(VSInput i)
 {
     PSInput o;
 
-    o.pos = mul(i.pos, localToScreen);
+    o.pos = mul(float4(i.pos, 1), localToScreen);
     o.uv = i.uv;
-    //...
 
     return o;
 }
 
-
 float4 SHADOW : register(c2);
 
-// There's a problem that makes this a bit tedious
-// constants can't be declared in the code like usual, as FlatOut 2 wants them defined in the pass.
-// You'll have to bind it to the register outside the function like so
-float4 blue : register(c3);
-
-// I guess for consistency you use s[n] instead of t[n].
 sampler2D colour : register(s0);
 samplerCUBE specular : register(s1);
 sampler2D dirt : register(s2);
@@ -50,7 +60,8 @@ samplerCUBE lighting : register(s3);
 
 float4 MyPixelShader(PSInput i) : COLOR
 {
-    return tex2D(colour, i.uv) * blue;
+    // I could've sworn putting constants in the code didn't work, but after testing it again it actually does.
+    return tex2D(colour, i.uv) * float4(0.0f, 0.0f, 1.0f, 1.0f);
 }
 
 // The technique and pass name is the same across everything
@@ -58,17 +69,14 @@ Technique T0
 {
     Pass P0
     {
-        PixelShaderConstantF[3] = float4(0.0, 0.0, 1.0, 1.0); // blue
-
         // In FlatOut 2 the pass can require either a bit of setup or a lot depending on the shader
         Texture[0] = <Tex0>;
 	Texture[1] = <Tex1>;
 	Texture[2] = <Tex2>;
 	Texture[3] = <Tex3>;
-        
 
-        VertexShader = compile vs_1_1 MyVertexShader();
-        PixelShader = compile ps_1_1 MyPixelShader();
+        VertexShader = compile vs_3_0 MyVertexShader();
+        PixelShader = compile ps_3_0 MyPixelShader();
     }
 }
 ```
