@@ -34,6 +34,8 @@ struct PSInput
 {
     float4 pos : POSITION;
     float2 uv : TEXCOORD0;
+    float3 normalUV : TEXCOORD1;
+    float3 reflectionUV : TEXCOORD2;
     float4 AMBIENT : COLOR0;
     float4 EXTRA : COLOR1;
 };
@@ -43,10 +45,36 @@ struct PSInput
 
 PSInput MyVertexShader(VSInput i)
 {
-    PSInput o;
+    PS_INPUT o;
 
-    o.pos = mul(float4(i.pos, 1), localToScreen);
+    o.pos = LocalToScreen(float4(i.pos, 1));
     o.uv = i.uv;
+
+    float4 worldPos = LocalToWorld(float4(i.pos, 1));
+
+    float4 worldNormal;
+    worldNormal.xyz = RotateToWorld(i.nrm);
+
+    worldNormal.a = 0.0f;
+
+    o.normalUV = worldNormal.xyz;
+
+    float3 incident = normalize(worldPos.xyz - CAMERA.xyz);
+    o.reflectionUV = reflect(incident, worldNormal.xyz);
+
+    o.AMBIENT.x = sqrt(dot(worldNormal, PLANEX));
+    o.AMBIENT.y = sqrt(dot(worldNormal, PLANEY));
+    o.AMBIENT.z = sqrt(dot(worldNormal, PLANEZ));
+
+    float2 f;
+    f.x = abs(dot(worldNormal.xyz, incident));
+    f.x = 1.0f - f.x;
+    f.y = f.x * f.x * f.x;
+    o.FRESNEL = mad(f.y, 0.5, 0.5);
+
+    o.BLEND = i.diff.x;
+
+    o.EXTRA.rgb = float3(1.0f, 1.0f, 1.0f);
 
     return o;
 }
@@ -60,8 +88,13 @@ samplerCUBE lighting : register(s3);
 
 float4 MyPixelShader(PSInput i) : COLOR
 {
-    // I could've sworn putting constants in the code didn't work, but after testing it again it actually does.
-    return tex2D(colour, i.uv) * float4(0.0f, 0.0f, 1.0f, 1.0f);
+    float4 c = texCUBE(specular, i.reflectionUV) * i.FRESNEL;
+    c = saturate(c + lerp(tex2D(colour, i.uv), tex2D(dirt, i.uv), i.BLEND));
+
+    float4 l = texCUBE(lighting, i.normalUV).a * SHADOW;
+    l = saturate(mad(i.AMBIENT, 0.6f, l));
+
+    return c * l;
 }
 
 // The technique and pass name is the same across everything
