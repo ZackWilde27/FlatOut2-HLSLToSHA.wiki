@@ -70,7 +70,8 @@ PSInput MyVertexShader(VSInput i)
     f.x = abs(dot(worldNormal.xyz, incident));
     f.x = 1.0f - f.x;
     f.y = f.x * f.x * f.x;
-    o.FRESNEL = mad(f.y, 0.5, 0.5);
+    // Apparently mad() was not added to real HLSL until shader model 5
+    o.FRESNEL = f.y * 0.5 + 0.5;
 
     o.BLEND = i.diff.x;
 
@@ -92,7 +93,7 @@ float4 MyPixelShader(PSInput i) : COLOR
     c = saturate(c + lerp(tex2D(colour, i.uv), tex2D(dirt, i.uv), i.BLEND));
 
     float4 l = texCUBE(lighting, i.normalUV).a * SHADOW;
-    l = saturate(mad(i.AMBIENT, 0.6f, l));
+    l = saturate(i.AMBIENT * 0.6f + l);
 
     return c * l;
 }
