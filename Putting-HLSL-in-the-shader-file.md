@@ -56,7 +56,7 @@ PSInput MyVertexShader(VSInput i)
     float4 worldPos = LocalToWorld(float4(i.pos, 1));
 
     float4 worldNormal;
-    worldNormal.xyz = LocalToWorld(i.nrm);
+    worldNormal.xyz = RotateToWorld(i.nrm);
 
     worldNormal.a = 0.0f;
 
