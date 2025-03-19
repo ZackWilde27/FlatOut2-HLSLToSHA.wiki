@@ -1,8 +1,6 @@
 Replace ```PixelShader = <pSdr>``` with ```PixelShader = compile ps_3_0 ShaderName()``` to use the game's compiler
 
-The game supports shader models 1_1 to 3_0, or at least it compiles
-
-There's something causing the game to crash when the shader is run, I've reverted it back to the basic shader while I try and figure it out.
+The game supports shader models 1_1 to 3_0, you should use 3.0 for the most features
 
 ```hlsl
 Texture Tex0;
@@ -13,8 +11,8 @@ Texture Tex3;
 const string inputStreamFormat = "PosNormColorTex1";
 
 // There is one flaw, getting the compiler to respect reserved constants is quite difficult.
-// You not only have to create them here, but if they aren't also used in the code, it'll forget about them.
-// Not only that, Microsoft's compiler will remove code that isn't 'really' needed, so you have to use it in the code in a meaningful way.
+// If they aren't used in the code, it'll forget about them.
+// Not only that, Microsoft's compiler will remove code that isn't 'really' needed, so you have to use it in a meaningful way.
 float4x4 localToScreen : register(c0);
 float4x4 localToWorld : register(c4);
 
@@ -33,7 +31,7 @@ struct VSInput
     float3 nrm : NORMAL;
     float4 diff : COLOR;
     float2 uv : TEXCOORD0;
-}
+};
 
 struct PSInput
 {
@@ -50,13 +48,37 @@ struct PSInput
 
 PSInput MyVertexShader(VSInput i)
 {
-    PS_INPUT o;
+    PSInput o;
 
     o.pos = LocalToScreen(float4(i.pos, 1));
-    o.uv = i.uv;
+    o.uv1 = i.uv;
 
-    // I used to have the full readme summary written out,
-    // it compiles, and the game starts, but the moment a car shows up on screen it crashes, which is strange.
+    float4 worldPos = LocalToWorld(float4(i.pos, 1));
+
+    float4 worldNormal;
+    worldNormal.xyz = LocalToWorld(i.nrm);
+
+    worldNormal.a = 0.0f;
+
+    o.normalUV = worldNormal.xyz;
+
+    float3 incident = normalize(worldPos.xyz - CAMERA.xyz);
+    o.reflectionUV = reflect(incident, worldNormal.xyz);
+
+
+    o.AMBIENT.x = sqrt(dot(worldNormal, PLANEX));
+    o.AMBIENT.y = sqrt(dot(worldNormal, PLANEY));
+    o.AMBIENT.z = sqrt(dot(worldNormal, PLANEZ));
+
+    float2 f;
+    f.x = abs(dot(worldNormal.xyz, incident));
+    f.x = 1.0f - f.x;
+    f.y = f.x * f.x * f.x;
+    o.FRESNEL = f.y * 0.5 + 0.5;
+
+    o.BLEND = i.diff.x;
+
+    o.EXTRA.rgb = float3(1.0f, 1.0f, 1.0f);
 
     return o;
 }
@@ -70,7 +92,13 @@ samplerCUBE lighting : register(s3);
 
 float4 MyPixelShader(PSInput i) : COLOR
 {
-    return tex2D(colour, i.uv) * float4(0.0f, 0.0f, 1.0f, 1.0f);
+    float4 c = texCUBE(specular, i.reflectionUV) * i.FRESNEL;
+    c = saturate(c + lerp(tex2D(colour, i.uv1), tex2D(dirt, i.uv1), i.BLEND));
+
+    float4 l = texCUBE(lighting, i.normalUV).a * SHADOW;
+    l = saturate(float4(i.AMBIENT.rgb, 1) * 0.6f + l);
+
+    return c * l;
 }
 
 // The technique and pass name is the same across everything
