@@ -11,7 +11,7 @@ Texture Tex3;
 const string inputStreamFormat = "PosNormColorTex1";
 
 // There is one flaw, getting the compiler to respect reserved constants is quite difficult.
-// localToWorld's last row is considered unused, it gets treated like a 4x3. Which doesn't sound right, but I guess that means it's not needed?
+// localToWorld's last row is considered unused, it gets treated like a 4x3 which doesn't sound right, but I guess that means it's not needed?
 float4x4 localToScreen : register(c0);
 float4x4 localToWorld : register(c4);
 
