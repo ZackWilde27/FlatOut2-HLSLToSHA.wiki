@@ -11,13 +11,13 @@ Texture Tex3;
 const string inputStreamFormat = "PosNormColorTex1";
 
 // There is one flaw, getting the compiler to respect reserved constants is quite difficult.
-// If they aren't used in the code, it'll forget about them.
-// Not only that, Microsoft's compiler will remove code that isn't 'really' needed, so you have to use it in a meaningful way.
+// localToWorld's last row is considered unused, it gets treated like a 4x3. Which doesn't sound right, but I guess that means it's not needed?
 float4x4 localToScreen : register(c0);
 float4x4 localToWorld : register(c4);
 
 #define LocalToScreen(x) mul(x, localToScreen)
 #define LocalToWorld(x) mul(x, localToWorld)
+// I did try changing this line thinking it confused the compiler or something, but no.
 #define RotateToWorld(x) mul(x, (float3x3)localToWorld)
 
 float4 CAMERA : register(c8);
@@ -36,7 +36,7 @@ struct VSInput
 struct PSInput
 {
     float4 pos : POSITION;
-    float2 uv : TEXCOORD0;
+    float2 uv1 : TEXCOORD0;
     float3 normalUV : TEXCOORD1;
     float3 reflectionUV : TEXCOORD2;
     float4 AMBIENT : COLOR0;
