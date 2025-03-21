@@ -58,7 +58,7 @@ PSInput MyVertexShader(VSInput i)
     float4 worldNormal;
     worldNormal.xyz = RotateToWorld(i.nrm);
 
-    worldNormal.a = 0.0f;
+    worldNormal.a = 1.0f;
 
     o.normalUV = worldNormal.xyz;
 
@@ -76,7 +76,7 @@ PSInput MyVertexShader(VSInput i)
     f.y = f.x * f.x * f.x;
     o.FRESNEL = f.y * 0.5 + 0.5;
 
-    o.BLEND = i.diff.x;
+    o.BLEND = i.diff.a;
 
     o.EXTRA.rgb = float3(1.0f, 1.0f, 1.0f);
 
@@ -96,7 +96,7 @@ float4 MyPixelShader(PSInput i) : COLOR
     c = saturate(c + lerp(tex2D(colour, i.uv1), tex2D(dirt, i.uv1), i.BLEND));
 
     float4 l = texCUBE(lighting, i.normalUV).a * SHADOW;
-    l = saturate(float4(i.AMBIENT.rgb, 1) * 0.6f + l);
+    l = float4(saturate(i.AMBIENT.rgb * 0.6f + l), 1);
 
     return c * l;
 }
